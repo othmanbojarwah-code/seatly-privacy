@@ -38,7 +38,7 @@ var STATUS = { confirmed:'مؤكد / Confirmed', arrived:'حضر / Arrived', com
 var ERR = {
   not_found:'الحجز غير موجود / Booking not found', no_pin:'المحل ما حدد رمز الموظفين بعد. اطلب من صاحب المحل يحدده من التطبيق. / The place has not set a staff PIN yet.',
   locked:'محاولات كثيرة. انتظر 10 دقائق. / Too many tries. Wait 10 minutes.', bad_pin:'الرمز غير صحيح / Wrong PIN',
-  bad_status:'هذا الحجز لا يمكن تأكيد حضوره / This booking cannot be checked in', bad_time:'الموعد ليس قريباً من الآن / The booking time is not close to now'
+  bad_status:'هذا الحجز لا يمكن تأكيد حضوره / This booking cannot be checked in', bad_time:'باقي على الحجز أكثر من ساعة. يتأكد الحضور قبل الموعد بساعة'
 };
 function render(d){
   if(!d){ app.innerHTML = '<div class="big">⚠️</div><h1>Seatly</h1><p class="sub">الحجز غير موجود أو الرابط غير صحيح<br>Booking not found</p>'; return; }
