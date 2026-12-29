@@ -34,18 +34,18 @@ function rpc(fn, body){
   return fetch(URL_ + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ 'apikey':KEY, 'Authorization':'Bearer ' + KEY, 'Content-Type':'application/json' }, body: JSON.stringify(body) })
     .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); });
 }
-var STATUS = { confirmed:'مؤكد / Confirmed', arrived:'حضر / Arrived', completed:'مكتمل / Completed', no_show:'لم يحضر / No-show', cancelled_by_user:'ملغي / Cancelled', cancelled_by_place:'ملغي من المحل / Cancelled by place', reschedule_proposed:'بانتظار رد العميل / Waiting for customer' };
+var STATUS = { waiting:'بالانتظار / Waiting', called:'انطلب دوره / Called', seated:'جلس / Seated', done:'انتهى / Done', confirmed:'مؤكد / Confirmed', arrived:'حضر / Arrived', completed:'مكتمل / Completed', no_show:'لم يحضر / No-show', cancelled_by_user:'ملغي / Cancelled', cancelled_by_place:'ملغي من المحل / Cancelled by place', reschedule_proposed:'بانتظار رد العميل / Waiting for customer' };
 var ERR = {
   not_found:'الحجز غير موجود / Booking not found', no_pin:'المحل ما حدد رمز الموظفين بعد. اطلب من صاحب المحل يحدده من التطبيق. / The place has not set a staff PIN yet.',
   locked:'محاولات كثيرة. انتظر 10 دقائق. / Too many tries. Wait 10 minutes.', bad_pin:'الرمز غير صحيح / Wrong PIN',
-  bad_status:'هذا الحجز لا يمكن تأكيد حضوره / This booking cannot be checked in', bad_time:'باقي على الحجز أكثر من ساعة. يتأكد الحضور قبل الموعد بساعة'
+  not_called:'هذا الزبون ما انطلب من الطابور بعد', bad_status:'هذا الحجز لا يمكن تأكيد حضوره / This booking cannot be checked in', bad_time:'باقي على الحجز أكثر من ساعة. يتأكد الحضور قبل الموعد بساعة'
 };
 function render(d){
   if(!d){ app.innerHTML = '<div class="big">⚠️</div><h1>Seatly</h1><p class="sub">الحجز غير موجود أو الرابط غير صحيح<br>Booking not found</p>'; return; }
-  var t = new Date(d.slot).toLocaleString('ar-KW', { timeZone:'Asia/Kuwait', weekday:'long', day:'numeric', month:'long', hour:'numeric', minute:'2-digit' });
-  var done = d.status === 'arrived' || d.status === 'completed';
+  var t = d.slot ? new Date(d.slot).toLocaleString('ar-KW', { timeZone:'Asia/Kuwait', weekday:'long', day:'numeric', month:'long', hour:'numeric', minute:'2-digit' }) : '';
+  var done = d.status === 'arrived' || d.status === 'completed' || d.status === 'seated' || d.status === 'done';
   app.innerHTML = '<h1>Seatly</h1><p class="sub">تأكيد حضور العميل / Customer check-in</p>'
-    + '<div class="box"><b>' + esc(d.place_ar) + '</b><br>الاسم / Name: <b>' + esc(d.guest) + '</b><br>العدد / Party: <b>' + esc(d.party) + '</b><br>الموعد / Time: <b>' + esc(t) + '</b><br>الحالة / Status: <b>' + esc(STATUS[d.status] || d.status) + '</b></div>'
+    + '<div class="box"><b>' + esc(d.place_ar) + '</b><br>الاسم / Name: <b>' + esc(d.guest) + '</b><br>العدد / Party: <b>' + esc(d.party) + '</b>' + (t ? '<br>الموعد / Time: <b>' + esc(t) + '</b>' : '<br><b>الطابور الافتراضي / Virtual queue</b>') + '<br>الحالة / Status: <b>' + esc(STATUS[d.status] || d.status) + '</b></div>'
     + (done ? '<div class="big">✅</div><p class="msg ok">تم تأكيد الحضور<br>Already checked in</p>'
       : '<label class="sub">رمز الموظفين (4 أرقام) / Staff PIN</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"><button id="go">تأكيد الحضور / Confirm arrival</button><div class="msg" id="msg"></div>')
     + '<small>Seatly</small>';
