@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seatly - تأكيد حضور / Check-in</title>
+<style>
+  :root { --bg:#F3EBD6; --card:#FCF9F0; --ink:#02110C; --mute:#566359; --brand:#1A422F; --gold:#D2BC82; --bad:#B3402F; --ok:#2E7D4F; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .card { background:var(--card); border-radius:22px; padding:26px; width:100%; max-width:420px; box-shadow:0 8px 30px rgba(2,17,12,.10); text-align:center; }
+  h1 { margin:0 0 4px; font-size:26px; color:var(--brand); }
+  .sub { color:var(--mute); margin:0 0 18px; font-size:14px; }
+  .box { background:#fff; border:1px solid #E0D5B8; border-radius:14px; padding:14px; margin:14px 0; text-align:start; line-height:1.9; }
+  .box b { color:var(--brand); }
+  input { width:100%; font-size:28px; letter-spacing:10px; text-align:center; padding:12px; border:2px solid #D9D2BC; border-radius:14px; background:#fff; direction:ltr; }
+  button { width:100%; margin-top:14px; font-size:19px; font-weight:700; padding:15px; border:0; border-radius:14px; background:var(--brand); color:#F7F1DF; }
+  button:disabled { opacity:.5; }
+  .msg { margin-top:14px; font-weight:700; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .big { font-size:54px; margin:4px 0; }
+  small { display:block; color:var(--mute); margin-top:18px; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="card" id="app"><p class="sub">... / Loading</p></div>
+<script>
+var URL_ = 'https://niogdaarjbufzvwriwiq.supabase.co';
+var KEY = 'sb_publishable_ZeqP1CfZQffC7UVY8mm7Rw_P7ES-awU'; // public (publishable) key, safe to expose
+var tok = new URLSearchParams(location.search).get('t') || '';
+var app = document.getElementById('app');
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function rpc(fn, body){
+  return fetch(URL_ + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ 'apikey':KEY, 'Authorization':'Bearer ' + KEY, 'Content-Type':'application/json' }, body: JSON.stringify(body) })
+    .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); });
+}
+var STATUS = { confirmed:'مؤكد / Confirmed', arrived:'حضر / Arrived', completed:'مكتمل / Completed', no_show:'لم يحضر / No-show', cancelled_by_user:'ملغي / Cancelled', cancelled_by_place:'ملغي من المحل / Cancelled by place', reschedule_proposed:'بانتظار رد العميل / Waiting for customer' };
+var ERR = {
+  not_found:'الحجز غير موجود / Booking not found', no_pin:'المحل ما حدد رمز الموظفين بعد. اطلب من صاحب المحل يحدده من التطبيق. / The place has not set a staff PIN yet.',
+  locked:'محاولات كثيرة. انتظر 10 دقائق. / Too many tries. Wait 10 minutes.', bad_pin:'الرمز غير صحيح / Wrong PIN',
+  bad_status:'هذا الحجز لا يمكن تأكيد حضوره / This booking cannot be checked in', bad_time:'الموعد ليس قريباً من الآن / The booking time is not close to now'
+};
+function render(d){
+  if(!d){ app.innerHTML = '<div class="big">⚠️</div><h1>Seatly</h1><p class="sub">الحجز غير موجود أو الرابط غير صحيح<br>Booking not found</p>'; return; }
+  var t = new Date(d.slot).toLocaleString('ar-KW', { timeZone:'Asia/Kuwait', weekday:'long', day:'numeric', month:'long', hour:'numeric', minute:'2-digit' });
+  var done = d.status === 'arrived' || d.status === 'completed';
+  app.innerHTML = '<h1>Seatly</h1><p class="sub">تأكيد حضور العميل / Customer check-in</p>'
+    + '<div class="box"><b>' + esc(d.place_ar) + '</b><br>الاسم / Name: <b>' + esc(d.guest) + '</b><br>العدد / Party: <b>' + esc(d.party) + '</b><br>الموعد / Time: <b>' + esc(t) + '</b><br>الحالة / Status: <b>' + esc(STATUS[d.status] || d.status) + '</b></div>'
+    + (done ? '<div class="big">✅</div><p class="msg ok">تم تأكيد الحضور<br>Already checked in</p>'
+      : '<label class="sub">رمز الموظفين (4 أرقام) / Staff PIN</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"><button id="go">تأكيد الحضور / Confirm arrival</button><div class="msg" id="msg"></div>')
+    + '<small>Seatly</small>';
+  var go = document.getElementById('go');
+  if(go) go.onclick = function(){
+    var pin = document.getElementById('pin').value.replace(/[^0-9]/g, '');
+    var msg = document.getElementById('msg'); msg.className = 'msg';
+    if(pin.length !== 4){ msg.className = 'msg bad'; msg.textContent = 'اكتب الرمز (4 أرقام) / Enter the 4-digit PIN'; return; }
+    go.disabled = true; msg.textContent = '...';
+    rpc('checkin_confirm', { tok: tok, pin_in: pin }).then(function(r){
+      if(r === 'ok' || r === 'already'){ app.innerHTML = '<div class="big">✅</div><h1>تم تأكيد الحضور</h1><p class="sub">Arrival confirmed</p><div class="box"><b>' + esc(d.guest) + '</b> · ' + esc(d.party) + '</div><small>Seatly</small>'; }
+      else { go.disabled = false; msg.className = 'msg bad'; msg.textContent = ERR[r] || ('خطأ / Error: ' + r); }
+    }).catch(function(){ go.disabled = false; msg.className = 'msg bad'; msg.textContent = 'تعذر الاتصال / Connection error'; });
+  };
+}
+if(!tok || tok.length < 20){ render(null); }
+else rpc('checkin_lookup', { tok: tok }).then(render).catch(function(){ app.innerHTML = '<div class="big">⚠️</div><p class="sub">تعذر الاتصال / Connection error</p>'; });
+</script>
+</body>
+</html>
